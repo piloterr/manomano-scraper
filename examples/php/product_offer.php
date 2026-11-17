@@ -3,8 +3,7 @@
 // Usage: PILOTERR_API_KEY=your-key php product_offer.php
 
 $params = http_build_query([
-    'query' => '28910102',
-    'region' => 'FR',
+    'query' => '158588345',
 ]);
 
 $ch = curl_init('https://api.piloterr.com/v2/manomano/product/offer?' . $params);

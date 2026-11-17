@@ -14,8 +14,7 @@ public class ProductOfferExample {
     }
 
     public static void main(String[] args) throws Exception {
-        String query = "query=" + enc("28910102") + "&"
-            + "region=" + enc("FR");
+        String query = "query=" + enc("158588345");
 
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("https://api.piloterr.com/v2/manomano/product/offer?" + query))

@@ -8,17 +8,17 @@
 
 The **Piloterr ManoMano Scraper API** lets you extract public data from ManoMano as **clean, structured JSON** — no proxies, headless browsers or HTML parsing to maintain. Endpoints available in production:
 
-- **ManoMano Product API** — Read a ManoMano product URL and return the title, price, seller, and EAN.
+- **ManoMano Product API** — Read a ManoMano product URL.
 - **ManoMano Product Offer API** — List the other sellers for a ManoMano product id.
-- **ManoMano Search API** — Read a ManoMano category or search URL and return product cards with price and pagination.
+- **ManoMano Search API** — Read a ManoMano category URL or keyword.
 
 Use it for price monitoring, assortment tracking, competitor analysis, product research or catalog enrichment.
 
 | Endpoint | Path | Credits | What you get |
 |---|---|---|---|
-| [ManoMano Product API](#manomano-product-api) | `/v2/manomano/product` | 2 | Read a ManoMano product URL and return the title, price, seller, and EAN. |
-| [ManoMano Product Offer API](#manomano-product-offer-api) | `/v2/manomano/product/offer` | 1 | List the other sellers for a ManoMano product id. |
-| [ManoMano Search API](#manomano-search-api) | `/v2/manomano/search` | 2 | Read a ManoMano category or search URL and return product cards with price and pagination. |
+| [ManoMano Product API](#manomano-product-api) | `/v2/manomano/product` | 2 | Read a ManoMano product URL. The body is the product page |
+| [ManoMano Product Offer API](#manomano-product-offer-api) | `/v2/manomano/product/offer` | 1 | List the other sellers for a ManoMano product id. Each offer adds price and price_display on top of the site offer. |
+| [ManoMano Search API](#manomano-search-api) | `/v2/manomano/search` | 2 | Read a ManoMano category URL or keyword. Each card keeps the site fields and adds prices.main, brand_name, and image_fullpath. pagination.next is a boolean. |
 
 ## Table of contents
 
@@ -50,7 +50,7 @@ pip install requests        # Python
 
 ## ManoMano Product API
 
-Read a ManoMano product URL and return the title, price, seller, and EAN.
+Read a ManoMano product URL. The body is the product page: brand and seller are objects, and the current price is price.primary_price.amount_with_vat.
 
 `GET | POST https://api.piloterr.com/v2/manomano/product` · **2 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -58,7 +58,7 @@ Read a ManoMano product URL and return the title, price, seller, and EAN.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `query` | string | ✅ | Full ManoMano product page URL. Optionally include the `model_id` query parameter to target a specific variant. |
+| `query` | string | ✅ | Full ManoMano product page URL. |
 
 ### Python example
 
@@ -71,7 +71,7 @@ response = requests.get(
     "https://api.piloterr.com/v2/manomano/product",
     headers={"x-api-key": os.environ["PILOTERR_API_KEY"]},
     params={
-        "query": "https://www.manomano.fr/p/pergola-retractable-298l-x-213l-x-222h-m-structure-metal-epoxy-anticorrosion-toile-polyester-haute-densite-180-g-m-incluse-gris-17786586?model_id=17784588",
+        "query": "https://www.manomano.fr/p/perceuse-visseuse-lxt-makita-18-v-3-ah-84523637?product_id=158588345",
     },
     timeout=120,
 )
@@ -86,34 +86,43 @@ print(json.dumps(data, indent=2, ensure_ascii=False)[:2000])
 ```typescript
 type ManomanoProduct = {
   ean?: string;
-  url?: string;
-  brand?: string;
-  image?: string;
-  mm_id?: number;
-  price?: number;
+  brand?: {
+    id?: number;
+    url?: string;
+    name?: string;
+    image_url?: string;
+  };
+  media?: {
+    type?: string;
+    large_url?: string;
+  }[];
+  price?: {
+    retail_price?: {
+      amount_with_vat?: number;
+    };
+    primary_price?: {
+      amount_with_vat?: number;
+      amount_without_vat?: number;
+    };
+    discount_percentage?: number;
+  };
   title?: string;
-  images?: string[];
-  brand_id?: number;
+  seller?: {
+    id?: number;
+    url?: string;
+    name?: string;
+    country?: string;
+  };
   currency?: string;
-  in_stock?: boolean;
   model_id?: number;
-  offer_id?: string;
-  brand_url?: string;
-  seller_id?: number;
   article_id?: number;
   product_id?: number;
-  description?: string;
-  seller_name?: string;
+  is_sellable?: boolean;
   price_display?: string;
-  original_price?: number;
-  seller_country?: string;
-  discount_percentage?: number;
-  other_sellers_count?: number;
-  original_price_display?: string;
 };
 
 const params = new URLSearchParams({
-  "query": "https://www.manomano.fr/p/pergola-retractable-298l-x-213l-x-222h-m-structure-metal-epoxy-anticorrosion-toile-polyester-haute-densite-180-g-m-incluse-gris-17786586?model_id=17784588",
+  "query": "https://www.manomano.fr/p/perceuse-visseuse-lxt-makita-18-v-3-ah-84523637?product_id=158588345",
 });
 
 const response = await fetch(`https://api.piloterr.com/v2/manomano/product?${params}`, {
@@ -134,7 +143,7 @@ POST https://api.piloterr.com/v2/manomano/product
 x-api-key: YOUR_API_KEY
 Content-Type: application/json
 
-{"query": "https://www.manomano.fr/p/pergola-retractable-298l-x-213l-x-222h-m-structure-metal-epoxy-anticorrosion-toile-polyester-haute-densite-180-g-m-incluse-gris-17786586?model_id=17784588"}
+{"query": "https://www.manomano.fr/p/perceuse-visseuse-lxt-makita-18-v-3-ah-84523637?product_id=158588345"}
 ```
 </details>
 
@@ -145,32 +154,41 @@ Example response from the API reference, abridged — real values depend on the 
 ```json
 {
   "ean": "0088381804882",
-  "url": "https://www.manomano.fr/p/perceuse-visseuse-lxt-makita-18-v-3-ah-84523637?product_id=158588345",
-  "brand": "MAKITA",
-  "image": "https://cdn.manomano.com/pim-media/images/large/9c7e21d66ddc6c646bd8aab8aa145e620dcb2cac.jpg",
-  "mm_id": 266848842586,
-  "price": 214.96,
-  "title": "Makita – Perceuse-visseuse 18V DDF482SFE – 2 batteries 3Ah – Moteur Brushless – Couple 64Nm – Coffret avec chargeur",
-  "images": [
-    "https://cdn.manomano.com/pim-media/images/large/9c7e21d66ddc6c646bd8aab8aa145e620dcb2cac.jpg"
+  "brand": {
+    "id": 16,
+    "url": "https://www.manomano.fr/marque/makita-16",
+    "name": "MAKITA",
+    "image_url": "https://cdn.manomano.com/images/brands/028c5538-0219-446e-8b80-574e9cd93a1a.png"
+  },
+  "media": [
+    {
+      "type": "image",
+      "large_url": "https://cdn.manomano.com/pim-media/images/large/9c7e21d66ddc6c646bd8aab8aa145e620dcb2cac.jpg"
+    }
   ],
-  "brand_id": 16,
+  "price": {
+    "retail_price": {
+      "amount_with_vat": 208.27
+    },
+    "primary_price": {
+      "amount_with_vat": 189,
+      "amount_without_vat": 157.5
+    },
+    "discount_percentage": 9
+  },
+  "title": "Makita – Perceuse-visseuse 18V DDF482SFE – 2 batteries 3Ah – Moteur Brushless",
+  "seller": {
+    "id": 0,
+    "url": "example",
+    "name": "example",
+    "country": "example"
+  },
   "currency": "EUR",
-  "in_stock": true,
   "model_id": 89580210,
-  "offer_id": "f85116da-cfef-4467-8e38-a71a5b08aa37",
-  "brand_url": "https://www.manomano.fr/marque/makita-16",
-  "seller_id": 12,
   "article_id": 84523637,
   "product_id": 158588345,
-  "description": "Description générale La perceuse visseuse 18V 3Ah DDF482SFE de Makita est un outil puissant et compact, idéal pour les travaux quotidiens…",
-  "seller_name": "example",
-  "price_display": "214,96 €",
-  "original_price": 385.55,
-  "seller_country": "FR",
-  "discount_percentage": 44,
-  "other_sellers_count": 6,
-  "original_price_display": "385,55 €"
+  "is_sellable": true,
+  "price_display": "189,00 €"
 }
 ```
 
@@ -179,34 +197,34 @@ Example response from the API reference, abridged — real values depend on the 
 | Field | Type | Description |
 |---|---|---|
 | `ean` | string |  |
-| `url` | string |  |
-| `brand` | string |  |
-| `image` | string |  |
-| `mm_id` | integer |  |
-| `price` | number |  |
+| `brand` | object |  |
+| `brand.id` | integer |  |
+| `brand.url` | string |  |
+| `brand.name` | string |  |
+| `brand.image_url` | string |  |
+| `media[]` | object[] |  |
+| `media[].type` | string |  |
+| `media[].large_url` | string |  |
+| `price` | object |  |
+| `price.retail_price` | object |  |
+| `price.primary_price` | object |  |
+| `price.discount_percentage` | integer |  |
 | `title` | string |  |
-| `images` | string[] |  |
-| `brand_id` | integer |  |
+| `seller` | object |  |
+| `seller.id` | integer |  |
+| `seller.url` | string |  |
+| `seller.name` | string |  |
+| `seller.country` | string |  |
 | `currency` | string |  |
-| `in_stock` | boolean |  |
 | `model_id` | integer |  |
-| `offer_id` | string |  |
-| `brand_url` | string |  |
-| `seller_id` | integer |  |
 | `article_id` | integer |  |
 | `product_id` | integer |  |
-| `description` | string |  |
-| `seller_name` | string |  |
+| `is_sellable` | boolean |  |
 | `price_display` | string |  |
-| `original_price` | number |  |
-| `seller_country` | string |  |
-| `discount_percentage` | integer |  |
-| `other_sellers_count` | integer |  |
-| `original_price_display` | string |  |
 
 ## ManoMano Product Offer API
 
-List the other sellers for a ManoMano product id.
+List the other sellers for a ManoMano product id. Each offer adds price and price_display on top of the site offer.
 
 `GET | POST https://api.piloterr.com/v2/manomano/product/offer` · **1 credit per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -214,8 +232,8 @@ List the other sellers for a ManoMano product id.
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `query` | string | ✅ | ManoMano product ID. This is the numeric `product_id` returned by the ManoMano Product endpoint. |
-| `region` | string | ✅ | Region code for the ManoMano platform. Must match the original product's domain. |
+| `query` | string | ✅ | Numeric ManoMano product id from the product endpoint. |
+| `region` | string | — | ManoMano country. FR, GB, DE, ES, or IT. Default FR. |
 
 ### Python example
 
@@ -228,8 +246,7 @@ response = requests.get(
     "https://api.piloterr.com/v2/manomano/product/offer",
     headers={"x-api-key": os.environ["PILOTERR_API_KEY"]},
     params={
-        "query": "28910102",
-        "region": "FR",
+        "query": "158588345",
     },
     timeout=120,
 )
@@ -253,6 +270,8 @@ type ManomanoProductOffer = {
     seller?: {
       is_m_f?: boolean;
       contract_id?: string;
+      contract_name?: string;
+      country_location?: string;
     };
     product_id?: string;
     is_sellable?: boolean;
@@ -261,8 +280,7 @@ type ManomanoProductOffer = {
 };
 
 const params = new URLSearchParams({
-  "query": "28910102",
-  "region": "FR",
+  "query": "158588345",
 });
 
 const response = await fetch(`https://api.piloterr.com/v2/manomano/product/offer?${params}`, {
@@ -283,7 +301,7 @@ POST https://api.piloterr.com/v2/manomano/product/offer
 x-api-key: YOUR_API_KEY
 Content-Type: application/json
 
-{"query": "28910102", "region": "FR"}
+{"query": "158588345"}
 ```
 </details>
 
@@ -299,15 +317,17 @@ Example response from the API reference, abridged — real values depend on the 
       "sku": {
         "title": "Makita – Perceuse-visseuse 18V DDF482SFE"
       },
-      "price": 214.96,
+      "price": 214.95,
       "market": "B2C",
       "seller": {
         "is_m_f": false,
-        "contract_id": "example"
+        "contract_id": "example",
+        "contract_name": "example",
+        "country_location": "example"
       },
       "product_id": "359528470",
       "is_sellable": true,
-      "price_display": "214,96 €"
+      "price_display": "214,95 €"
     }
   ]
 }
@@ -329,7 +349,7 @@ Example response from the API reference, abridged — real values depend on the 
 
 ## ManoMano Search API
 
-Read a ManoMano category or search URL and return product cards with price and pagination.
+Read a ManoMano category URL or keyword. Each card keeps the site fields and adds prices.main, brand_name, and image_fullpath. pagination.next is a boolean.
 
 `GET | POST https://api.piloterr.com/v2/manomano/search` · **2 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -337,7 +357,7 @@ Read a ManoMano category or search URL and return product cards with price and p
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `query` | string | ✅ | Full ManoMano search or category page URL. |
+| `query` | string | ✅ | ManoMano category URL or keyword. A keyword is opened on manomano.fr. |
 
 ### Python example
 
@@ -366,30 +386,28 @@ print(json.dumps(data, indent=2, ensure_ascii=False)[:2000])
 type ManomanoSearch = {
   results?: {
     url?: string;
-    brand?: string;
-    is_mf?: boolean;
-    price?: number;
+    brand?: {
+      id?: number;
+      name?: string;
+    };
     title?: string;
-    is_pro?: boolean;
-    rating?: number;
-    currency?: string;
-    in_stock?: boolean;
-    model_id?: string;
-    seller_id?: string;
+    is_mmf?: boolean;
+    prices?: {
+      main?: number;
+      retail?: number;
+      discount?: string;
+    };
     article_id?: string;
+    brand_name?: string;
     product_id?: string;
     seller_name?: string;
-    rating_count?: number;
     price_display?: string;
-    delivery_label?: string;
-    original_price?: number;
-    discount_percentage?: number;
-    original_price_display?: string;
+    image_fullpath?: string;
   }[];
   pagination?: {
-    next?: string;
-    page?: number;
-    per_page?: number;
+    next?: boolean;
+    current?: number;
+    total_hits?: number;
     total_pages?: number;
     total_results?: number;
   };
@@ -430,31 +448,29 @@ Example response from the API reference, abridged — real values depend on the 
   "results": [
     {
       "url": "https://www.manomano.fr/p/perceuse-visseuse-lxt-makita-18-v-3-ah-84523637?product_id=158588345",
-      "brand": "MAKITA",
-      "is_mf": false,
-      "price": 214.96,
-      "title": "Makita – Perceuse-visseuse 18V DDF482SFE – 2 batteries 3Ah – Moteur Brushless – Couple 64Nm – Coffret avec chargeur",
-      "is_pro": false,
-      "rating": 4.57,
-      "currency": "EUR",
-      "in_stock": true,
-      "model_id": "89580210",
-      "seller_id": "12",
+      "brand": {
+        "id": 16,
+        "name": "MAKITA"
+      },
+      "title": "Makita – Perceuse-visseuse 18V DDF482SFE – 2 batteries 3Ah – Moteur Brushless",
+      "is_mmf": false,
+      "prices": {
+        "main": 189,
+        "retail": 208.27,
+        "discount": "9"
+      },
       "article_id": "84523637",
+      "brand_name": "MAKITA",
       "product_id": "158588345",
       "seller_name": "example",
-      "rating_count": 7,
-      "price_display": "214,96 €",
-      "delivery_label": "Livraison gratuite",
-      "original_price": 385.55,
-      "discount_percentage": 44,
-      "original_price_display": "385,55 €"
+      "price_display": "189,00 €",
+      "image_fullpath": "https://cdn.manomano.com/pim-media/images/medium/6f240a922d86f0dec7bab96b2e8f3f41c58e3c93.jpg"
     }
   ],
   "pagination": {
-    "next": "https://www.manomano.fr/perceuse-1146?page=2",
-    "page": 1,
-    "per_page": 56,
+    "next": true,
+    "current": 1,
+    "total_hits": 11143,
     "total_pages": 100,
     "total_results": 6000
   }
@@ -467,29 +483,22 @@ Example response from the API reference, abridged — real values depend on the 
 |---|---|---|
 | `results[]` | object[] |  |
 | `results[].url` | string |  |
-| `results[].brand` | string |  |
-| `results[].is_mf` | boolean |  |
-| `results[].price` | number |  |
+| `results[].brand` | object |  |
 | `results[].title` | string |  |
-| `results[].is_pro` | boolean |  |
-| `results[].rating` | number |  |
-| `results[].currency` | string |  |
-| `results[].in_stock` | boolean |  |
-| `results[].model_id` | string |  |
-| `results[].seller_id` | string |  |
+| `results[].is_mmf` | boolean |  |
+| `results[].prices` | object |  |
 | `results[].article_id` | string |  |
+| `results[].brand_name` | string |  |
 | `results[].product_id` | string |  |
 | `results[].seller_name` | string |  |
-| `results[].rating_count` | integer |  |
 | `results[].price_display` | string |  |
-| `results[].delivery_label` | string |  |
-| `results[].original_price` | number |  |
-| `results[].discount_percentage` | integer |  |
-| `results[].original_price_display` | string |  |
+| `results[].image_fullpath` | string |  |
 | `pagination` | object |  |
-| `pagination.next` | string |  |
-| `pagination.page` | integer |  |
-| `pagination.per_page` | integer |  |
+| `pagination.next` | boolean |  |
+| `pagination.current` | integer |  |
+| `pagination.total_hits` | integer |  |
+| `pagination.total_pages` | integer |  |
+| `pagination.total_results` | integer |  |
 
 ## Code examples in other languages
 
@@ -537,7 +546,7 @@ Credits per call: `/v2/manomano/product` **2**, `/v2/manomano/product/offer` **1
 
 ### What data does the ManoMano API return?
 
-Each endpoint returns structured JSON: **ManoMano Product** — `ean`, `url`, `brand`, `image`, `mm_id`, `price`; **ManoMano Product Offer** — `count`, `results[]`, `results[].sku`, `results[].price`, `results[].market`, `results[].seller`; **ManoMano Search** — `results[]`, `results[].url`, `results[].brand`, `results[].is_mf`, `results[].price`, `results[].title`.
+Each endpoint returns structured JSON: **ManoMano Product** — `ean`, `brand`, `brand.id`, `brand.url`, `brand.name`, `brand.image_url`; **ManoMano Product Offer** — `count`, `results[]`, `results[].sku`, `results[].price`, `results[].market`, `results[].seller`; **ManoMano Search** — `results[]`, `results[].url`, `results[].brand`, `results[].title`, `results[].is_mmf`, `results[].prices`.
 
 ### Can I target a specific country or language?
 
@@ -565,12 +574,12 @@ Use Piloterr from your own language with a typed client:
 
 ## Related scrapers
 
+- [Jobs Scraper API](https://github.com/piloterr/jobs-scraper)
 - [About You Scraper API](https://github.com/piloterr/aboutyou-scraper)
 - [Action Scraper API](https://github.com/piloterr/action-scraper)
 - [Aldi Scraper API](https://github.com/piloterr/aldi-scraper)
 - [Alibaba Scraper API](https://github.com/piloterr/alibaba-scraper)
 - [AliExpress Scraper API](https://github.com/piloterr/aliexpress-scraper)
-- [Allegro Scraper API](https://github.com/piloterr/allegro-scraper)
 - [All Piloterr scrapers on GitHub](https://github.com/piloterr)
 
 ## Support

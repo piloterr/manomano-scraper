@@ -5,7 +5,7 @@ require "net/http"
 require "uri"
 
 uri = URI("https://api.piloterr.com/v2/manomano/product/offer")
-uri.query = URI.encode_www_form('query' => '28910102', 'region' => 'FR')
+uri.query = URI.encode_www_form('query' => '158588345')
 
 request = Net::HTTP::Get.new(uri)
 request["x-api-key"] = ENV.fetch("PILOTERR_API_KEY")

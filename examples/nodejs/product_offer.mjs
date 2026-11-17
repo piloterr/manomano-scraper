@@ -2,8 +2,7 @@
 // Usage: PILOTERR_API_KEY=your-key node product_offer.mjs
 
 const params = new URLSearchParams({
-  "query": "28910102",
-  "region": "FR",
+  "query": "158588345",
 });
 
 const response = await fetch(`https://api.piloterr.com/v2/manomano/product/offer?${params}`, {
