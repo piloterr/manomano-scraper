@@ -16,9 +16,9 @@ Use it for price monitoring, assortment tracking, competitor analysis, product r
 
 | Endpoint | Path | Credits | What you get |
 |---|---|---|---|
-| [ManoMano Product API](#manomano-product-api) | `/v2/manomano/product` | 2 | Read a ManoMano product URL. The body is the product page |
-| [ManoMano Product Offer API](#manomano-product-offer-api) | `/v2/manomano/product/offer` | 1 | List the other sellers for a ManoMano product id. Each offer adds price and price_display on top of the site offer. |
-| [ManoMano Search API](#manomano-search-api) | `/v2/manomano/search` | 2 | Read a ManoMano category URL or keyword. Each card keeps the site fields and adds prices.main, brand_name, and image_fullpath. pagination.next is a boolean. |
+| [ManoMano Product API](#manomano-product-api) | `/v2/manomano/product` | 200 | Read a ManoMano product URL. The body is the product page |
+| [ManoMano Product Offer API](#manomano-product-offer-api) | `/v2/manomano/product/offer` | 100 | List the other sellers for a ManoMano product id. Each offer adds price and price_display on top of the site offer. |
+| [ManoMano Search API](#manomano-search-api) | `/v2/manomano/search` | 200 | Read a ManoMano category URL or keyword. Each card keeps the site fields and adds prices.main, brand_name, and image_fullpath. pagination.next is a boolean. |
 
 ## Table of contents
 
@@ -52,7 +52,7 @@ pip install requests        # Python
 
 Read a ManoMano product URL. The body is the product page: brand and seller are objects, and the current price is price.primary_price.amount_with_vat.
 
-`GET | POST https://api.piloterr.com/v2/manomano/product` · **2 credits per request** · [Full reference](https://app.piloterr.com/openapi)
+`GET | POST https://api.piloterr.com/v2/manomano/product` · **200 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
 ### Request parameters
 
@@ -226,7 +226,7 @@ Example response from the API reference, abridged — real values depend on the 
 
 List the other sellers for a ManoMano product id. Each offer adds price and price_display on top of the site offer.
 
-`GET | POST https://api.piloterr.com/v2/manomano/product/offer` · **1 credit per request** · [Full reference](https://app.piloterr.com/openapi)
+`GET | POST https://api.piloterr.com/v2/manomano/product/offer` · **100 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
 ### Request parameters
 
@@ -351,7 +351,7 @@ Example response from the API reference, abridged — real values depend on the 
 
 Read a ManoMano category URL or keyword. Each card keeps the site fields and adds prices.main, brand_name, and image_fullpath. pagination.next is a boolean.
 
-`GET | POST https://api.piloterr.com/v2/manomano/search` · **2 credits per request** · [Full reference](https://app.piloterr.com/openapi)
+`GET | POST https://api.piloterr.com/v2/manomano/search` · **200 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
 ### Request parameters
 
@@ -542,7 +542,7 @@ No. Piloterr handles rendering, proxy rotation and retries on its side. You only
 
 ### How much does a request cost?
 
-Credits per call: `/v2/manomano/product` **2**, `/v2/manomano/product/offer` **1**, `/v2/manomano/search` **2**. See the [Piloterr website](https://www.piloterr.com) for plans.
+Credits per call: `/v2/manomano/product` **200**, `/v2/manomano/product/offer` **100**, `/v2/manomano/search` **200**. See the [Piloterr website](https://www.piloterr.com) for plans.
 
 ### What data does the ManoMano API return?
 
