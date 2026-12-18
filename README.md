@@ -8,17 +8,17 @@
 
 The **Piloterr ManoMano Scraper API** lets you extract public data from ManoMano as **clean, structured JSON** — no proxies, headless browsers or HTML parsing to maintain. Endpoints available in production:
 
-- **ManoMano Product API** — Read a ManoMano product URL.
-- **ManoMano Product Offer API** — List the other sellers for a ManoMano product id.
-- **ManoMano Search API** — Read a ManoMano category URL or keyword.
+- **ManoMano Product API** — ManoMano product API: read a ManoMano product page from its URL, with the current price including VAT, brand and seller details.
+- **ManoMano Product Offer API** — ManoMano offers API: list the other sellers of a ManoMano product by product ID, with price and seller for each offer.
+- **ManoMano Search API** — Search ManoMano by category URL or keyword and get product cards with main price, brand name, image and pagination.
 
 Use it for price monitoring, assortment tracking, competitor analysis, product research or catalog enrichment.
 
 | Endpoint | Path | Credits | What you get |
 |---|---|---|---|
-| [ManoMano Product API](#manomano-product-api) | `/v2/manomano/product` | 200 | Read a ManoMano product URL. The body is the product page |
-| [ManoMano Product Offer API](#manomano-product-offer-api) | `/v2/manomano/product/offer` | 100 | List the other sellers for a ManoMano product id. Each offer adds price and price_display on top of the site offer. |
-| [ManoMano Search API](#manomano-search-api) | `/v2/manomano/search` | 200 | Read a ManoMano category URL or keyword. Each card keeps the site fields and adds prices.main, brand_name, and image_fullpath. pagination.next is a boolean. |
+| [ManoMano Product API](#manomano-product-api) | `/v2/manomano/product` | 200 | ManoMano product API |
+| [ManoMano Product Offer API](#manomano-product-offer-api) | `/v2/manomano/product/offer` | 100 | ManoMano offers API |
+| [ManoMano Search API](#manomano-search-api) | `/v2/manomano/search` | 200 | Search ManoMano by category URL or keyword and get product cards with main price, brand name, image and pagination. |
 
 ## Table of contents
 
@@ -50,7 +50,7 @@ pip install requests        # Python
 
 ## ManoMano Product API
 
-Read a ManoMano product URL. The body is the product page: brand and seller are objects, and the current price is price.primary_price.amount_with_vat.
+ManoMano product API: read a ManoMano product page from its URL, with the current price including VAT, brand and seller details.
 
 `GET | POST https://api.piloterr.com/v2/manomano/product` · **200 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -224,7 +224,7 @@ Example response from the API reference, abridged — real values depend on the 
 
 ## ManoMano Product Offer API
 
-List the other sellers for a ManoMano product id. Each offer adds price and price_display on top of the site offer.
+ManoMano offers API: list the other sellers of a ManoMano product by product ID, with price and seller for each offer. Regions: FR, GB, DE, ES, IT.
 
 `GET | POST https://api.piloterr.com/v2/manomano/product/offer` · **100 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -349,7 +349,7 @@ Example response from the API reference, abridged — real values depend on the 
 
 ## ManoMano Search API
 
-Read a ManoMano category URL or keyword. Each card keeps the site fields and adds prices.main, brand_name, and image_fullpath. pagination.next is a boolean.
+Search ManoMano by category URL or keyword and get product cards with main price, brand name, image and pagination.
 
 `GET | POST https://api.piloterr.com/v2/manomano/search` · **200 credits per request** · [Full reference](https://app.piloterr.com/openapi)
 
